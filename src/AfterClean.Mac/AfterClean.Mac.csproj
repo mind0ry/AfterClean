@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The macOS app: archives (ZIP) only. The windows are drawn by Ui/AfterCleanUi.swift. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>AfterClean</AssemblyName>
+    <RootNamespace>AfterClean.Mac</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.Versioning.SupportedOSPlatformAttribute">
+      <_Parameter1>macos14.0</_Parameter1>
+    </AssemblyAttribute>
+    <InternalsVisibleTo Include="AfterClean.Mac.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Plain byte handling without Windows calls, shared as source with the Windows app. -->
+    <Compile Include="..\AfterClean.Windows\Archives\Crc32.cs" Link="Archives\Crc32.cs" />
+    <Compile Include="..\AfterClean.Windows\Archives\HeaderLimits.cs" Link="Archives\HeaderLimits.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AfterClean.Core\AfterClean.Core.csproj" />
+  </ItemGroup>
+
+</Project>

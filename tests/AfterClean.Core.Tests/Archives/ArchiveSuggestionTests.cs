@@ -51,6 +51,20 @@ public class ArchiveSuggestionTests
     }
 
     [Fact]
+    public void Z01_another_destination_asks_again_at_once_but_the_same_one_does_not()
+    {
+        Assert.True(_sut.Offer(MakeArchive.EligibleCandidate(_clock)));
+        Assert.True(_sut.Keep(_sut.ShowNext()!.Token));
+        Assert.False(_sut.Offer(MakeArchive.EligibleCandidate(_clock)));
+
+        var elsewhere = MakeArchive.AwaitingEvidence(_clock);
+        var evidence = MakeArchive.Evidence(elsewhere.OperationId!.Value) with { Destination = @"C:\fake\Desktop\photos" };
+        Assert.True(elsewhere.TryApplyEvidence(evidence));
+        Assert.True(_sut.Offer(elsewhere));
+        Assert.Equal(evidence.Destination, _sut.ShowNext()!.Destination);
+    }
+
+    [Fact]
     public void Z02_partial_extraction_is_never_offered()
     {
         var candidate = MakeArchive.AwaitingEvidence(_clock);

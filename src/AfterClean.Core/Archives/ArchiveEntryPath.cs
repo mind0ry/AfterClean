@@ -2,7 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace AfterClean.Core.Archives;
 
-/// <summary>Turns an untrusted entry name into a safe relative Windows path, or refuses it.</summary>
+/// <summary>Turns an untrusted entry name into a safe relative path, or refuses it.</summary>
 public static class ArchiveEntryPath
 {
     public const int MaxLength = 1000;
@@ -16,6 +16,11 @@ public static class ArchiveEntryPath
             return false;
         }
 
+        if (OperatingSystem.IsMacOS())
+        {
+            return TryNormalizeMac(entryName, out relativePath);
+        }
+
         // An empty part covers absolute, UNC, doubled and trailing separators.
         var parts = entryName.Split('/', '\\');
         if (parts.Length > MaxParts || !parts.All(IsSafeName))
@@ -25,6 +30,31 @@ public static class ArchiveEntryPath
 
         relativePath = string.Join('\\', parts);
         return true;
+    }
+
+    /// <summary>
+    /// macOS allows more names, but a backslash or colon means something else to other programs.
+    /// Accented and Korean letters have two forms there, so all names are compared in one.
+    /// </summary>
+    private static bool TryNormalizeMac(string entryName, [NotNullWhen(true)] out string? relativePath)
+    {
+        relativePath = null;
+        var parts = entryName.Split('/');
+        if (parts.Length > MaxParts
+            || parts.Any(p => p.Length is 0 or > 255 || p is "." or ".." || p.Any(c => char.IsControl(c) || c is '\\' or ':')))
+        {
+            return false;
+        }
+
+        try
+        {
+            relativePath = entryName.Normalize();
+            return true;
+        }
+        catch (ArgumentException)
+        {
+            return false; // not valid Unicode
+        }
     }
 
     private static bool IsSafeName(string name)

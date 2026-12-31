@@ -34,10 +34,10 @@ public sealed class DownloadMonitor(
     ObservationEpoch epoch,
     IDownloadSource downloadSource,
     ObservationQueue<DownloadEvent> downloadEvents,
-    IMsiEventSource msiSource,
-    ObservationQueue<MsiEvent> msiEvents,
+    IMsiEventSource? msiSource,
+    ObservationQueue<MsiEvent>? msiEvents,
     DownloadTracker downloads,
-    MsiInstallDetector installs,
+    MsiInstallDetector? installs,
     ArchiveExtractionDetector extractions,
     Action<Candidate> onEnded,
     Action<Exception> onError,
@@ -57,14 +57,14 @@ public sealed class DownloadMonitor(
 
     public bool IsPaused { get; private set; }
 
-    public bool IsDown => downloadSource.IsDown || msiSource.IsDown;
+    public bool IsDown => downloadSource.IsDown || msiSource is { IsDown: true };
 
     public void Start()
     {
         // Watch first, then scan, so that nothing falls in between.
         downloadSource.Start();
         downloads.Reconcile(downloadSource.Scan());
-        msiSource.TryStart();
+        msiSource?.TryStart();
         var stop = _stop.Token;
         _loops = Task.WhenAll(
             Task.Run(() => RunAsync(HandleDownloadsAsync, stop), CancellationToken.None),
@@ -147,6 +147,12 @@ public sealed class DownloadMonitor(
 
     private async Task HandleInstallsAsync(CancellationToken stop)
     {
+        if (msiEvents is null || installs is null)
+        {
+            await Task.Delay(Timeout.InfiniteTimeSpan, stop).ConfigureAwait(false); // archives only
+            return;
+        }
+
         await msiEvents.WaitAsync(Tick, stop).ConfigureAwait(false);
         if (msiEvents.TakeLoss())
         {
@@ -196,7 +202,7 @@ public sealed class DownloadMonitor(
             downloadSource.TryRestart();
         }
 
-        if (msiSource.IsDown)
+        if (msiSource is { IsDown: true })
         {
             msiSource.TryStart();
         }

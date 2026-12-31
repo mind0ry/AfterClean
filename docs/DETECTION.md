@@ -36,6 +36,16 @@ Windows has no event for a finished extraction, and a tool's exit code is not pr
 - On approval, re-check that all extracted files are still present and identical, then the shared archive identity checks. If the user has moved, edited or deleted any of them, retain the archive.
 - An installer inside an archive is unrelated to the archive's own candidate.
 
+### macOS (ZIP only)
+The same detector and policy, with these differences (D37):
+- Names are compared in composed Unicode form. Unmarked names are read as UTF-8, else in the old code page of the region.
+- Not compared, because the Finder does not extract them as files or rewrites them at any time: `._*` files below a top-level `__MACOSX` folder, and `.DS_Store`. A `._*` file with a resource fork can hold real content, so such an archive is Unknown.
+- A symbolic link in an archive counts as a file whose content is its target text. The link on disk is compared the same way and never followed; a link extracted as a plain file, or the reverse, does not match.
+- A new folder may be named after the archive with a number (`name 2`), as the Finder does if the name is taken. The only top file or folder of an archive may have such a number too; everything is then verified below that name.
+- The archive must not have come into its folder, or been written, after the extraction began. The system's change time cannot be used, because opening a file in the Finder sets it.
+- macOS has no locks that keep writers out. Size, times and identity are compared before and after reading instead, including the change time.
+- Whether a file is new is judged by when it came into its folder or was written, not by the change time, which moves with any attribute.
+
 ## Decision table
 | Exact eligible file | Exact install linkage | Verified success | Conflicting/unknown/reboot | Verdict |
 |---|---|---|---|---|

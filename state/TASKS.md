@@ -23,4 +23,7 @@ Any location (added 2026-12-30 by user request, D27-D29).
 - [x] F05 Setup wizard (requested 2026-12-30, D35); guide, new build.
 - [x] F06 Ask again after Keep, accept overwriting extractions (approved 2026-12-30, D36); tests, safety review, new build.
 
+macOS version (requested 2026-12-31, D37).
+- [x] X01 ZIP-only app for macOS: adapters, native windows, tests, safety review, guide, disk image. Manual checks X01-X06 PENDING; `scripts/verify.ps1` has to be run again on Windows because Core changed.
+
 Manual release gate M01–M08: PENDING. Never check off based on an automated test alone.

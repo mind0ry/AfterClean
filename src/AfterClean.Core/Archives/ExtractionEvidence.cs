@@ -9,7 +9,9 @@ namespace AfterClean.Core.Archives;
 /// entry's name, so that a short-name alias cannot stand in for another file.
 /// </param>
 /// <param name="CreatedInSession">False for a file that existed before this extraction.</param>
-public sealed record ExtractedFile(string RelativePath, long Size, uint Crc32, bool CreatedInSession);
+/// <param name="IsLink">A symbolic link; size and checksum are those of its target text.</param>
+public sealed record ExtractedFile(
+    string RelativePath, long Size, uint Crc32, bool CreatedInSession, bool IsLink = false);
 
 /// <summary>
 /// Facts established about one extraction session. The caller must set the flags only after

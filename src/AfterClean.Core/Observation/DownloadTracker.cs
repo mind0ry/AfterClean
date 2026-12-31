@@ -232,7 +232,7 @@ public sealed class DownloadTracker(TimeProvider clock, IFileInspector inspector
 
     private static bool IsAtOrBelow(string path, string folder) =>
         path.StartsWith(folder, StringComparison.OrdinalIgnoreCase)
-        && (path.Length == folder.Length || path[folder.Length] == '\\');
+        && (path.Length == folder.Length || path[folder.Length] == Path.DirectorySeparatorChar);
 
     private Entry Add(string path)
     {
@@ -243,7 +243,7 @@ public sealed class DownloadTracker(TimeProvider clock, IFileInspector inspector
             // the downloads themselves, and files in use only when there is nothing else.
             var evicted = _files.Where(f => KindOf(f.Key) == kind)
                 .OrderBy(f => f.Value.Opening || f.Value.Live is not null)
-                .ThenByDescending(f => f.Key.Count(c => c == '\\'))
+                .ThenByDescending(f => f.Key.Count(c => c == Path.DirectorySeparatorChar))
                 .ThenBy(f => f.Value.ChangedAt)
                 .First().Key;
             Forget(evicted);

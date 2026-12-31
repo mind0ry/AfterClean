@@ -18,12 +18,16 @@
 - `Win32_Product` 조회, 전체 프로세스 명령줄 지속 수집, 관리자 권한 요청, 비밀정보/원격 텔레메트리 금지. 프로젝트 범위 밖 수정 금지.
 - 무조건 성공 처리, 테스트 삭제/약화, 실패 무시, 허위 로그, 검증 스크립트 우회 금지.
 
+## macOS version
+사용자 요청(2026-12-31)으로 추가했다. ZIP만 다루고 설치 파일(DMG, PKG 포함), RAR, 7Z는 다루지 않는다. 판단·승인·상태는 Core를 그대로 쓰고 `src/AfterClean.Mac`에 맥 어댑터와 화면만 둔다. 위 원칙은 그대로 적용하며, 맥에서만 다른 점은 `docs/DETECTION.md`와 `docs/SAFETY.md`의 macOS 절을 따른다. 자동 검증은 `scripts/verify-mac.sh`, 산출물은 `scripts/publish-mac.sh`. Core를 바꾸면 Windows의 `scripts/verify.ps1`도 다시 통과해야 한다.
+
 ## Engineering loop
 한 번에 하나의 작은 작업. Plan → 구현/테스트 → `scripts/verify.ps1` → 실패 원인 수정 → 독립 리뷰(안전 경계 변경 시) → 상태 기록 → 다음 작업. 초기 부트스트랩 이전에는 검증 실패가 예상되므로 T01에서 해결한다. 동일 실패 3회, 전체 20턴, 권한/Windows 환경 부족, 사용자의 중단 요청 중 하나면 중단한다. 테스트 통과를 위해 요구사항을 완화하지 않는다. 기존 작업을 덮어쓰거나 자동 커밋하지 않는다.
 
 ## Repository contract
 - `AfterClean.sln` (고전 .sln 형식), `src/AfterClean.Core`, `src/AfterClean.Windows`, `src/AfterClean.App`, `tests/AfterClean.Core.Tests`
 - Core는 net10.0, Windows/App은 net10.0-windows. Core에 Windows API 참조 금지.
+- 맥: `src/AfterClean.Mac`(net10.0, 화면은 Swift), `tests/AfterClean.Mac.Tests`. `AfterClean.sln`에는 넣지 않는다.
 - `dotnet build` Release, `dotnet test` 및 실제 테스트 수 > 0. `scripts/verify.ps1`을 정식 자동 검증 엔트리로 사용한다.
 - `.claude/skills`와 agents는 개발 지원용이며 앱 런타임에 포함하지 않는다.
 

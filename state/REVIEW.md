@@ -141,3 +141,9 @@ F04: 0 critical, 0 high, 1 medium (S1: waiting events could withdraw a correct c
 
 ## 2026-12-30 - safety-reviewer - F06
 First review: 0 critical, 0 high, 2 medium (O1 fixed; O2 repeated cards accepted and documented), 4 low. Re-review: 0 critical, 0 high, 1 medium (P1, late events blocked a valid card), 3 low. P1 and P4 fixed with tests but not reviewed again; P2 and P3 recorded in D36.
+
+## 2026-12-31 - safety-reviewer - macOS version
+0 critical, 0 high, 4 medium, 2 low. Fixed with tests, not reviewed again: disks mounted inside a watched folder, resource forks in `__MACOSX`, link and file types not compared, attribute changes taken for an extraction, `~/Applications` and app bundles. L5 (long Finder extractions) did not apply as described (Archive Utility creates the folder at once), but checking it showed another cause, also fixed: the folder is closed for a moment during extraction, and its files then counted as old.
+
+## 2026-12-31 - safety-reviewer - D38 and the earlier macOS fixes
+0 critical, 0 high, 2 medium, 1 low; earlier macOS fixes: no defect found. All three fixed with tests, not reviewed again: moved results asked twice (D39), rival archives were not tried under a numbered name, an unrelated file in a numbered folder blocked approval.

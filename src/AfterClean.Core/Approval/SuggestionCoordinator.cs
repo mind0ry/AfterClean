@@ -53,6 +53,9 @@ public sealed class SuggestionCoordinator(
     private readonly List<Candidate> _pending = [];
     private readonly Dictionary<string, DateTimeOffset> _suggested = [];
     private readonly HashSet<CandidateKind> _disabled = [];
+
+    /// <summary>Where the archive had been extracted when it was suggested. Not kept across restarts.</summary>
+    private readonly Dictionary<string, string?> _destinations = [];
     private Card? _visible;
     private bool _approving;
 
@@ -126,7 +129,7 @@ public sealed class SuggestionCoordinator(
             {
                 refusal = ReasonCode.NotificationsDisabled;
             }
-            else if (WasSuggested(identity) || _pending.Any(p => p.Identity == identity))
+            else if (WasSuggested(identity, candidate.Destination) || _pending.Any(p => p.Identity == identity))
             {
                 refusal = ReasonCode.AlreadySuggested;
             }
@@ -168,6 +171,7 @@ public sealed class SuggestionCoordinator(
 
                 var identity = candidate.Identity!;
                 Remember(new(identity.Fingerprint, clock.GetUtcNow()));
+                _destinations[identity.Fingerprint] = candidate.Destination;
                 _visible = new(candidate, Guid.NewGuid(), clock.GetTimestamp());
                 return new(
                     _visible.Token,
@@ -444,8 +448,15 @@ public sealed class SuggestionCoordinator(
         }
     }
 
-    private bool WasSuggested(FileIdentity identity) =>
-        _suggested.TryGetValue(identity.Fingerprint, out var at) && clock.GetUtcNow() - at < RememberFor;
+    /// <summary>
+    /// Late events of one extraction have its destination. The archive module itself recognizes
+    /// results that were only moved.
+    /// </summary>
+    private bool WasSuggested(FileIdentity identity, string? destination) =>
+        _suggested.TryGetValue(identity.Fingerprint, out var at)
+        && clock.GetUtcNow() - at < RememberFor
+        && (!_destinations.TryGetValue(identity.Fingerprint, out var before)
+            || string.Equals(before, destination, StringComparison.OrdinalIgnoreCase));
 
     private void Remember(SuggestedFile file)
     {
@@ -458,6 +469,11 @@ public sealed class SuggestionCoordinator(
         if (_suggested.Count >= MaxRemembered)
         {
             _suggested.Remove(_suggested.MinBy(e => e.Value).Key);
+        }
+
+        foreach (var forgotten in _destinations.Keys.Where(f => !_suggested.ContainsKey(f)).ToList())
+        {
+            _destinations.Remove(forgotten);
         }
 
         _suggested[file.Fingerprint] = file.At;

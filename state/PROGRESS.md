@@ -126,3 +126,26 @@ Never replace an unexecuted test with a claimed pass. At interruption or cap, le
 - Current output: `artifacts/publish/win-x64/20261230-172615-9d1222f3/`, unsigned: `AfterClean-Setup.exe` SHA-256 `D115AA11B70A51A274027E3E48AB5D7103FCD9F27B88F9E5402E60D0D8A35886`, `AfterClean.App.exe` SHA-256 `AFC28C3600D1CF8EDAF36443D1603373316CB294FF57E9E002CDB5DA0CFBD351`.
 - The user installed an earlier wizard build on this PC (seen under the user's program folder). M01-M08 not recorded as done: PENDING. Status: **release candidate / manual pending**.
 - First commit and push to GitHub at the user's request.
+
+- Date / task / iteration: 2026-12-31 / X01 macOS version, ZIP only / 15
+- User request: a Mac version in this project, only for ZIP files.
+- Changes: D37; `src/AfterClean.Mac`, `tests/AfterClean.Mac.Tests`, `scripts/verify-mac.sh`, `scripts/publish-mac.sh`, `docs/USER_GUIDE.mac.md`; small edits in Core.
+- Commands actually executed on macOS 27 (arm64): `scripts/publish-mac.sh` (includes the gate) -> 130/130, 137/137, 139/139 (`20261231-175342-96795`). The Windows solution was compiled (0 warnings), its tests were NOT run.
+- Seen with the built app in a separate home folder and the real Archive Utility: cards for a small ZIP, one with a single folder, and one of 1.5 GB with 1502 files; quitting keeps the file. Footprint 53 MB. Windows drawn from sample data and looked at. The button for the Trash was not pressed.
+- Current output: `artifacts/publish/osx-arm64/20261231-175420-96794/AfterClean-0.1.0-arm64.dmg`, signed ad hoc, SHA-256 `f450324ca0230488783e7ddc2857d6c89faa60f1a61d4f18b517eaaad1bc69ae`.
+- Status: **release candidate / manual pending**. Nothing committed.
+- Next exact task: X01-X06 by the user; `scripts/verify.ps1` on Windows.
+
+- Date / task / iteration: 2026-12-31 / X01 extracting again after Keep, other folders, Trash, resources / 16
+- User request: try the real Trash (approved), and test what failed on Windows: no card after Keep and extracting again, and extracting to another path.
+- Changes: D38, D39.
+- Commands actually executed: `scripts/publish-mac.sh` -> 147/147 (`20261231-181553-110`). The archive, tracker and approval tests of `AfterClean.Core.Tests`, copied with `/` for `\` in paths and run on macOS: 162/163; the last one only needs the repository folder, its rule was checked with grep. `scripts/verify.ps1` was NOT run.
+- With the real Archive Utility, `ditto` and `unzip`, through the app's own host without its windows: 13 extractions after Keep, at once, numbered, overwriting and in other folders gave the expected card or none. One test archive was moved to the user's Trash (`AfterClean-시험-trash.zip`), result Recycled. Not done: a click on the real button, Put Back.
+- Measured (build before D39): idle 41 MB and about 0.4 % CPU over 50 s; 20,000 new files 52 MB, 0.4 s CPU; a 1.5 GB ZIP 66 MB, 1.8 s CPU; no network connections.
+- Current output: `artifacts/publish/osx-arm64/20261231-181652-109/AfterClean-0.1.0-arm64.dmg`, SHA-256 `1452be4d13f584392641b87bac69b321d655af258bde71b7c82786cb9c05141d`. Earlier Mac outputs are superseded.
+- Status: **release candidate / manual pending**. Nothing committed.
+- Next exact task: X01-X06 by the user; `scripts/verify.ps1` on Windows.
+
+- Date / task / iteration: 2026-12-31 / release 0.1.0 / 17
+- The user installed the Mac disk image of 18:17 and reported that it works well (no list of the single checks X01-X06, so they stay open), then asked for commit, push, a README for users and downloads.
+- Changes: README, `docs/RELEASE_NOTES.md`, `.github/workflows/build.yml` (verifies both systems on every push, publishes a release for a tag).

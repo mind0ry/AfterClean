@@ -41,3 +41,6 @@ Events are bounded (initial capacity 512, 8192 for file events; tune with tests)
 
 ## Storage
 `%LOCALAPPDATA%/AfterClean/` settings.json, state.json and rolling diagnostic log (e.g. 3 x 1MB). Atomic replace, corrupt file -> safe defaults / no stale prompts. Log minimal product/file names and outcome, no command-line args or full paths by default. Registry startup HKCU only after explicit opt-in, fixed executable path with correct quoting; remove entry only if owned. App uninstall/portable removal docs include clearing startup via app first.
+
+## macOS
+`AfterClean.Mac` (net10.0) replaces `Windows` and `App`: file access through system calls, `FileSystemWatcher`, ZIP listing, Trash, and the app logic. `Core` is shared; its installer modules are not started. `Ui/AfterCleanUi.swift` is a native library that only draws windows and reports clicks as JSON (`App/Ui.cs`). Data is in `~/Library/Application Support/AfterClean`. Apple silicon and macOS 14 or later.

@@ -38,10 +38,61 @@ public sealed class ArchiveExtractionDetector(
     private sealed record Created(string Path, DateTimeOffset At, EpochStamp Stamp);
 
     private sealed record Index(
-        FileSnapshot File, IReadOnlyDictionary<string, long> Files, IReadOnlySet<string> Folders);
-
-    private sealed class Session(string archive, string destination, Index index, Created first, long now)
+        FileSnapshot File, IReadOnlyDictionary<string, long> Files, IReadOnlySet<string> Folders)
     {
+        /// <summary>The file or folder that holds everything, or null if there are several.</summary>
+        public string? Top { get; } = FindTop(Files.Keys);
+
+        private static string? FindTop(IEnumerable<string> paths)
+        {
+            string? top = null;
+            foreach (var path in paths)
+            {
+                var end = path.IndexOf(Path.DirectorySeparatorChar);
+                var name = end < 0 ? path : path[..end];
+                if (top is not null && !top.Equals(name, StringComparison.OrdinalIgnoreCase))
+                {
+                    return null;
+                }
+
+                top ??= name;
+            }
+
+            return top;
+        }
+    }
+
+    /// <summary>
+    /// The only file or folder at the top of an archive, as the Finder named it because the name
+    /// was taken: "name 2".
+    /// </summary>
+    private sealed record Renamed(string From, string To)
+    {
+        /// <summary>The path in the archive as it is on disk.</summary>
+        public string Apply(string path) =>
+            path.Equals(From, StringComparison.OrdinalIgnoreCase) ? To
+            : IsBelow(path, From) ? To + path[From.Length..] : path;
+
+        public Index Apply(Index index) => new(
+            index.File,
+            index.Files.ToDictionary(f => Apply(f.Key), f => f.Value, StringComparer.OrdinalIgnoreCase),
+            index.Folders.Select(Apply).ToHashSet(StringComparer.OrdinalIgnoreCase));
+
+        public ArchiveListing Apply(ArchiveListing listing) => listing with
+        {
+            Files = [.. listing.Files.Select(f =>
+                ArchiveEntryPath.TryNormalize(f.Path, out var path) ? f with { Path = Apply(path) } : f)],
+        };
+    }
+
+    private sealed class Session(
+        string archive, string destination, Index index, Created first, long now, Renamed? renamed = null)
+    {
+        public Renamed? Renamed { get; } = renamed;
+
+        /// <summary>For the user, and to tell extractions apart. A renamed item is named itself.</summary>
+        public string Place => Renamed is { } r ? Destination + Path.DirectorySeparatorChar + r.To : Destination;
+
         public Guid OperationId { get; } = Guid.NewGuid();
         public string Archive { get; } = archive;
         public string Destination { get; } = destination;
@@ -57,8 +108,7 @@ public sealed class ArchiveExtractionDetector(
         public int Matches { get; set; } = 1;
 
         /// <summary>For the history only. A single common name elsewhere is often a coincidence.</summary>
-        public bool IsLikely => Matches > 1 || string.Equals(
-            Path.GetFileName(Destination), Path.GetFileNameWithoutExtension(Archive), StringComparison.OrdinalIgnoreCase);
+        public bool IsLikely => Matches > 1 || IsNamedAfter(Destination, Archive);
 
         /// <summary>Files that were there before the session, as they were then.</summary>
         public IReadOnlyDictionary<string, FileSnapshot?> Existing { get; set; } = new Dictionary<string, FileSnapshot?>();
@@ -73,7 +123,7 @@ public sealed class ArchiveExtractionDetector(
     private readonly Dictionary<Guid, Result> _results = [];
 
     // Used by the RunDueAsync loop only. The outputs judged last, newest at the end.
-    private readonly List<(string Archive, string Destination, FileSnapshot File, IReadOnlyDictionary<string, FileSnapshot> Files)>
+    private readonly List<(string Archive, FileSnapshot File, IReadOnlySet<FileSnapshot> Files)>
         _judged = [];
 
     // Used by the RunDueAsync loop only. A null index means that the listing cannot be verified.
@@ -196,6 +246,14 @@ public sealed class ArchiveExtractionDetector(
                     {
                         Start(new(archive, destination, index, item, clock.GetTimestamp()));
                     }
+
+                    if (OperatingSystem.IsMacOS() && FindRenamed(item.Path, index) is var (parent, renamed))
+                    {
+                        if (IsKnown(archive, parent, renamed) is false)
+                        {
+                            Start(new(archive, parent, renamed.Apply(index), item, clock.GetTimestamp(), renamed));
+                        }
+                    }
                 }
             }
             catch (Exception e) when (e is not OperationCanceledException)
@@ -212,7 +270,7 @@ public sealed class ArchiveExtractionDetector(
     /// </summary>
     private static IEnumerable<string> FindDestinations(string archive, string path, Index index)
     {
-        for (var at = path.LastIndexOf('\\'); at > 2; at = path.LastIndexOf('\\', at - 1))
+        for (var at = path.LastIndexOf(Path.DirectorySeparatorChar); at > 2; at = path.LastIndexOf(Path.DirectorySeparatorChar, at - 1))
         {
             var relative = path[(at + 1)..];
             if (index.Files.ContainsKey(relative) || index.Folders.Contains(relative))
@@ -221,12 +279,75 @@ public sealed class ArchiveExtractionDetector(
             }
         }
 
-        if (string.Equals(
-            Path.GetFileName(path), Path.GetFileNameWithoutExtension(archive), StringComparison.OrdinalIgnoreCase))
+        if (IsNamedAfter(path, archive))
         {
             yield return path;
         }
     }
+
+    private static bool IsNamedAfter(string folder, string archive)
+    {
+        var (name, stem) = (Path.GetFileName(folder), Path.GetFileNameWithoutExtension(archive));
+        return string.Equals(name, stem, StringComparison.OrdinalIgnoreCase)
+            || (OperatingSystem.IsMacOS() && IsNumbered(name, stem, ""));
+    }
+
+    /// <summary>The Finder appends a number, as in "name 2", if the name is taken.</summary>
+    private static bool IsNumbered(string name, string stem, string extension) =>
+        name.Length > stem.Length + 1 + extension.Length
+        && name.StartsWith(stem + ' ', StringComparison.OrdinalIgnoreCase)
+        && name.EndsWith(extension, StringComparison.OrdinalIgnoreCase)
+        && name.AsSpan((stem.Length + 1)..^extension.Length).IndexOfAnyExceptInRange('0', '9') < 0;
+
+    /// <summary>
+    /// The part of the new path that is the archive's single top item with a number, and the
+    /// folder it is in. Only starts a session: every file is then verified below that name.
+    /// </summary>
+    private static (string Parent, Renamed Renamed)? FindRenamed(string path, Index index)
+    {
+        if (index.Top is not { } top)
+        {
+            return null;
+        }
+
+        var extension = Path.GetExtension(top);
+        var stem = Path.GetFileNameWithoutExtension(top);
+        for (var (at, end) = (path.LastIndexOf(Path.DirectorySeparatorChar), path.Length);
+            at > 0;
+            (at, end) = (path.LastIndexOf(Path.DirectorySeparatorChar, at - 1), at))
+        {
+            var name = path[(at + 1)..end];
+            var listed = top + path[end..];
+            if ((IsNumbered(name, stem, extension) || IsNumbered(name, top, ""))
+                && (index.Files.ContainsKey(listed) || index.Folders.Contains(listed)))
+            {
+                return (path[..at], new(top, name));
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Notes another file of a session. Saves building its index again.</summary>
+    private bool IsKnown(string archive, string destination, Renamed renamed)
+    {
+        lock (_gate)
+        {
+            if (_sessions.Find(s => IsSame(s, archive, destination, renamed)) is not { } known)
+            {
+                return false;
+            }
+
+            known.Matches++;
+            known.ActiveAt = clock.GetTimestamp();
+            return true;
+        }
+    }
+
+    private static bool IsSame(Session s, string archive, string destination, Renamed? renamed) =>
+        string.Equals(s.Archive, archive, StringComparison.OrdinalIgnoreCase)
+        && string.Equals(s.Destination, destination, StringComparison.OrdinalIgnoreCase)
+        && s.Renamed == renamed;
 
     private void Start(Session session)
     {
@@ -254,9 +375,7 @@ public sealed class ArchiveExtractionDetector(
             _sessions.Add(session);
         }
 
-        Session? Find() => _sessions.Find(s =>
-            string.Equals(s.Archive, session.Archive, StringComparison.OrdinalIgnoreCase)
-            && string.Equals(s.Destination, session.Destination, StringComparison.OrdinalIgnoreCase));
+        Session? Find() => _sessions.Find(s => IsSame(s, session.Archive, session.Destination, session.Renamed));
     }
 
     private List<Session> TakeDue()
@@ -388,7 +507,7 @@ public sealed class ArchiveExtractionDetector(
                 _judged.RemoveAt(0);
             }
 
-            _judged.Add((session.Archive, session.Destination, session.Index.File, output.Snapshots));
+            _judged.Add((session.Archive, session.Index.File, output.Snapshots.Values.ToHashSet()));
         }
 
         try
@@ -419,7 +538,7 @@ public sealed class ArchiveExtractionDetector(
     /// </summary>
     private async Task<bool?> FindRivalAsync(Session session, CancellationToken cancellationToken)
     {
-        var sample = session.Destination + '\\' + session.Index.Files.Keys.First();
+        var sample = session.Destination + Path.DirectorySeparatorChar + session.Index.Files.Keys.First();
         foreach (var archive in downloads.GetFiles(CandidateKind.Archive))
         {
             if (string.Equals(archive, session.Archive, StringComparison.OrdinalIgnoreCase))
@@ -444,20 +563,36 @@ public sealed class ArchiveExtractionDetector(
                 continue;
             }
 
+            // Its top item could have been given the number that the sample has.
+            if (OperatingSystem.IsMacOS() && FindRenamed(sample, index) is var (_, renamed) && Explains(renamed.Apply(index)))
+            {
+                return true;
+            }
+
+            if (Explains(index))
+            {
+                return true;
+            }
+        }
+
+        return false;
+
+        bool Explains(Index index)
+        {
             // Every folder below which the sample file would have the name that this archive lists.
-            for (var at = sample.LastIndexOf('\\'); at > 0; at = sample.LastIndexOf('\\', at - 1))
+            for (var at = sample.LastIndexOf(Path.DirectorySeparatorChar); at > 0; at = sample.LastIndexOf(Path.DirectorySeparatorChar, at - 1))
             {
                 var destination = sample[..at];
                 if (index.Files.ContainsKey(sample[(at + 1)..])
-                    && session.Index.Files.All(f => Lists(index, destination, session.Destination + '\\' + f.Key, f.Value))
+                    && session.Index.Files.All(f => Lists(index, destination, session.Destination + Path.DirectorySeparatorChar + f.Key, f.Value))
                     && outputs.Check(destination, index.Files) != OutputStatus.Incomplete)
                 {
                     return true;
                 }
             }
-        }
 
-        return false;
+            return false;
+        }
 
         static bool Lists(Index index, string destination, string path, long size) =>
             IsBelow(path, destination)
@@ -485,8 +620,9 @@ public sealed class ArchiveExtractionDetector(
             ConfirmedSingleMatch: true,
             ConfirmedDestinationInScope: output.Status != OutputStatus.OutOfScope,
             ConfirmedSettled: output.Status == OutputStatus.Complete,
-            contents?.Listing ?? ArchiveListing.Failed(ListingStatus.Unreadable),
-            session.Destination,
+            contents is null ? ArchiveListing.Failed(ListingStatus.Unreadable)
+                : session.Renamed?.Apply(contents.Listing) ?? contents.Listing,
+            session.Place,
             [.. output.Files.Select(f => IsRewritten(session, f.RelativePath, output.Snapshots.GetValueOrDefault) ? f : f with { CreatedInSession = false })]);
         if (!candidate.TryApplyEvidence(evidence) || candidate.State != CandidateState.Eligible)
         {
@@ -515,15 +651,18 @@ public sealed class ArchiveExtractionDetector(
     private static bool IsRewritten(Session session, string file, Func<string, FileSnapshot?> read) =>
         !session.Existing.TryGetValue(file, out var before)
         || (before is not null
-            && read(session.Destination + '\\' + file) is { } now
+            && read(session.Destination + Path.DirectorySeparatorChar + file) is { } now
             && (now.FileId != before.FileId || now.LastWriteUtc != before.LastWriteUtc));
 
-    /// <summary>Nothing was written since these outputs were judged. Compares metadata only.</summary>
+    /// <summary>
+    /// These very files were judged already and not written since, also if the user moved them.
+    /// Compares metadata only.
+    /// </summary>
     private bool IsJudged(Session session) => _judged.Exists(j =>
         string.Equals(j.Archive, session.Archive, StringComparison.OrdinalIgnoreCase)
-        && string.Equals(j.Destination, session.Destination, StringComparison.OrdinalIgnoreCase)
         && j.File == session.Index.File
-        && j.Files.All(f => snapshots.TryRead(f.Key) == f.Value));
+        && session.Index.Files.Keys.All(f =>
+            snapshots.TryRead(session.Destination + Path.DirectorySeparatorChar + f) is { } now && j.Files.Contains(now)));
 
     /// <summary>A file whose earlier state is not known is left to the judgement, which refuses it.</summary>
     private bool IsWaitingForOldFiles(Session session) =>
@@ -606,6 +745,6 @@ public sealed class ArchiveExtractionDetector(
 
     private static bool IsBelow(string path, string folder) =>
         path.Length > folder.Length + 1
-        && path[folder.Length] == '\\'
+        && path[folder.Length] == Path.DirectorySeparatorChar
         && path.StartsWith(folder, StringComparison.OrdinalIgnoreCase);
 }

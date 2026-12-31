@@ -39,3 +39,6 @@ Use Windows 11 standard user in a disposable VM, snapshot first. Only a user-app
 - M07 archives: extract ZIP with Explorer, and ZIP/RAR/7Z with a commonly used archiver; cancel one midway, delete an output before approving, extract to another watched folder and outside all of them.
 
 Automatic gate is necessary but not sufficient for actual release. Record blocked or unrun cases explicitly.
+
+## macOS
+`scripts/verify-mac.sh` compiles the Windows solution, checks the Swift source, and runs `tests/AfterClean.Mac.Tests`: the path-independent Core tests, the Mac adapters, and whole extractions with `ditto` and `unzip` in temporary folders with a pretended Trash. It does not run the Windows tests. Manual: X01-X06.

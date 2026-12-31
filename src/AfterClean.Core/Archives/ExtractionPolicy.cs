@@ -48,7 +48,7 @@ public static class ExtractionPolicy
                 return new(VerdictKind.Failed, ReasonCode.ExtractionIncomplete);
             }
 
-            if (file.Size != entry.Size || file.Crc32 != entry.Crc32)
+            if (file.Size != entry.Size || file.Crc32 != entry.Crc32 || file.IsLink != entry.IsLink)
             {
                 return new(VerdictKind.Failed, ReasonCode.ExtractionMismatch);
             }
