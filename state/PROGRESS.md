@@ -160,3 +160,4 @@ Never replace an unexecuted test with a claimed pass. At interruption or cap, le
 - Current output: `artifacts/publish/osx-arm64/20261231-195852-10750/AfterClean-0.1.0-arm64.dmg`, SHA-256 `e11906003960a7185439443dfd0e4a27adc47bb98f03132c3d9520c7c46a6f3b`.
 - The user approved commit, push and release as 0.2.0.
 - Next exact task: commit, push and version 0.2.0 if the user agrees; X07.
+- GitHub Actions run 6 (commit 58770e8): `scripts/verify.ps1` passed on Windows. The macOS job never started, because GitHub had no free Mac runner, and was cancelled. Tag `v0.2.0` waits for a run in which both pass.
