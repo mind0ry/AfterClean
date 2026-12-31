@@ -23,7 +23,7 @@ internal static class ArchiveFixtures
         }
     }
 
-    /// <summary>Uses the tar tool that is part of Windows, which can write 7Z.</summary>
+    /// <summary>Uses the tar tool that is part of Windows, which can write 7Z, or else 7-Zip.</summary>
     public static void CreateSevenZip(string path, string workFolder)
     {
         foreach (var (name, content) in Files)
@@ -33,14 +33,30 @@ internal static class ArchiveFixtures
             File.WriteAllText(file, content);
         }
 
-        var tar = Path.Combine(Environment.SystemDirectory, "tar.exe");
-        using var process = Process.Start(new ProcessStartInfo(
-            tar, ["--format", "7zip", "-cf", path, "-C", workFolder, "docs", "empty.txt", "b.txt"])
+        string[] names = ["docs", "empty.txt", "b.txt"];
+        var exitCode = Run(
+            Path.Combine(Environment.SystemDirectory, "tar.exe"), ["--format", "7zip", "-cf", path, .. names]);
+        var sevenZip = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "7-Zip", "7z.exe");
+        if (exitCode != 0 && File.Exists(sevenZip))
         {
-            CreateNoWindow = true,
-        })!;
-        process.WaitForExit();
-        Assert.Equal(0, process.ExitCode);
+            // The tar tool of the English Windows on GitHub's servers crashes here.
+            File.Delete(path);
+            exitCode = Run(sevenZip, ["a", "-t7z", "-bso0", path, .. names]);
+        }
+
+        Assert.Equal(0, exitCode);
+
+        int Run(string program, string[] arguments)
+        {
+            using var process = Process.Start(new ProcessStartInfo(program, arguments)
+            {
+                CreateNoWindow = true,
+                WorkingDirectory = workFolder,
+            })!;
+            process.WaitForExit();
+            return process.ExitCode;
+        }
     }
 
     /// <summary>Minimal RAR 5 archive with stored files, written from the published format.</summary>
