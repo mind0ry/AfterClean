@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The macOS app: archives (ZIP) only. The windows are drawn by Ui/AfterCleanUi.swift. -->
+  <!-- The macOS app: archives only. The windows are drawn by Ui/AfterCleanUi.swift. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
@@ -20,10 +20,16 @@
     <!-- Plain byte handling without Windows calls, shared as source with the Windows app. -->
     <Compile Include="..\AfterClean.Windows\Archives\Crc32.cs" Link="Archives\Crc32.cs" />
     <Compile Include="..\AfterClean.Windows\Archives\HeaderLimits.cs" Link="Archives\HeaderLimits.cs" />
+    <Compile Include="..\AfterClean.Windows\Archives\RarAndSevenZip.cs" Link="Archives\RarAndSevenZip.cs" />
+    <Compile Include="..\AfterClean.Windows\Archives\RarBlocks.cs" Link="Archives\RarBlocks.cs" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\AfterClean.Core\AfterClean.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SharpCompress" Version="1.0.0" />
   </ItemGroup>
 
 </Project>

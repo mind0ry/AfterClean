@@ -23,7 +23,7 @@ internal static class ArchiveFixtures
         }
     }
 
-    /// <summary>Uses the tar tool that is part of Windows, which can write 7Z, or else 7-Zip.</summary>
+    /// <summary>Uses the tar tool that is part of Windows and macOS, which can write 7Z, or else 7-Zip.</summary>
     public static void CreateSevenZip(string path, string workFolder)
     {
         foreach (var (name, content) in Files)
@@ -35,7 +35,7 @@ internal static class ArchiveFixtures
 
         string[] names = ["docs", "empty.txt", "b.txt"];
         var exitCode = Run(
-            Path.Combine(Environment.SystemDirectory, "tar.exe"), ["--format", "7zip", "-cf", path, .. names]);
+            OperatingSystem.IsMacOS() ? "/usr/bin/tar" : Path.Combine(Environment.SystemDirectory, "tar.exe"), ["--format", "7zip", "-cf", path, .. names]);
         var sevenZip = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "7-Zip", "7z.exe");
         if (exitCode != 0 && File.Exists(sevenZip))
@@ -60,7 +60,7 @@ internal static class ArchiveFixtures
     }
 
     /// <summary>Minimal RAR 5 archive with stored files, written from the published format.</summary>
-    public static byte[] CreateRar(bool withChecksums = true, ulong archiveFlags = 0, ulong lastFileFlags = 0)
+    public static byte[] CreateRar(bool withChecksums = true, ulong archiveFlags = 0, ulong lastFileFlags = 0, string? service = null)
     {
         using var rar = new MemoryStream();
         rar.Write("Rar!\x1A\x07\x01\0"u8);
@@ -80,8 +80,58 @@ internal static class ArchiveFixtures
             WriteBlock(rar, header, data);
         }
 
+        if (service is not null)
+        {
+            byte[] serviceHeader =
+            [
+                .. Vint(3), .. Vint(2), .. Vint(4), .. Vint(0), .. Vint(4), .. Vint(0), .. Vint(0), .. Vint(0),
+                .. Vint((ulong)service.Length), .. Encoding.ASCII.GetBytes(service),
+            ];
+            WriteBlock(rar, serviceHeader, "data"u8.ToArray());
+        }
+
         WriteBlock(rar, [.. Vint(5), .. Vint(0), .. Vint(0)], []);
         return rar.ToArray();
+    }
+
+    /// <summary>The same files as RAR 4, whose blocks are built in another way.</summary>
+    public static byte[] CreateRar4(string? service = null)
+    {
+        using var rar = new MemoryStream();
+        rar.Write("Rar!\x1A\x07\0"u8);
+        WriteBlock4(rar, 0x73, 0, new byte[6], []);
+        foreach (var (name, content) in Files)
+        {
+            WriteEntry(0x74, name.Replace("읽어보기", "readme"), Encoding.UTF8.GetBytes(content));
+        }
+
+        if (service is not null)
+        {
+            WriteEntry(0x7A, service, "data"u8.ToArray());
+        }
+
+        WriteBlock4(rar, 0x7B, 0x4000, [], []);
+        return rar.ToArray();
+
+        void WriteEntry(byte type, string name, byte[] data)
+        {
+            var nameBytes = Encoding.ASCII.GetBytes(name);
+            WriteBlock4(rar, type, 0x8000,
+            [
+                .. BitConverter.GetBytes(data.Length), .. BitConverter.GetBytes(data.Length), 2,
+                .. BitConverter.GetBytes(Crc32.Compute(data)), .. new byte[4], 29, 0x30,
+                .. BitConverter.GetBytes((ushort)nameBytes.Length), .. BitConverter.GetBytes(0x20), .. nameBytes,
+            ], data);
+        }
+    }
+
+    private static void WriteBlock4(Stream stream, byte type, ushort flags, byte[] header, byte[] data)
+    {
+        byte[] block =
+            [type, .. BitConverter.GetBytes(flags), .. BitConverter.GetBytes((ushort)(header.Length + 7)), .. header];
+        stream.Write(BitConverter.GetBytes((ushort)Crc32.Compute(block)));
+        stream.Write(block);
+        stream.Write(data);
     }
 
     private static void WriteBlock(Stream stream, byte[] header, byte[] data)

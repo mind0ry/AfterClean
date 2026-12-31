@@ -28,7 +28,7 @@ Only normal files on an internal fixed NTFS volume: archives (and extracted file
 ## Archives (separate module)
 Windows has no event for a finished extraction, and a tool's exit code is not proof. The proof is the result itself: everything the archive lists exists in the destination.
 
-- Formats: ZIP, RAR, 7Z in the watched folders. The listing (names, sizes, CRC-32) is read without extracting or running anything. Encrypted or unreadable listing, multi-volume, links, missing CRC, unsafe or duplicate names, no files, or more than the entry/byte limits => Unknown.
+- Formats: ZIP, RAR, 7Z in the watched folders. The listing (names, sizes, CRC-32) is read without extracting or running anything. Encrypted or unreadable listing, multi-volume, links, missing CRC, a RAR with a damaged header, NTFS streams or no end block, unsafe or duplicate names, no files, or more than the entry/byte limits => Unknown.
 - Session: starts when output of a listed entry appears after the archive was observed as stable. Destination must be inside a watched folder, not necessarily the archive's own; the session's own files identify it. No disk search. Zero or several possible destinations or archives => Unknown. Another archive counts as possible if its listing also explains every output file and is itself complete on disk, in whichever watched folder it is. One that is in use delays the decision.
 - Before a listing is loaded, the archive's own statement of its directory size is limited (D20).
 - Success requires all of: every listed file exists at its exact relative path with the same size and CRC-32; each was created or completely written again during the session (an existing file must have become another file or have a new write time); nothing in the destination is still being written and it stayed unchanged for the quiet period; observation was not lost.
@@ -36,11 +36,12 @@ Windows has no event for a finished extraction, and a tool's exit code is not pr
 - On approval, re-check that all extracted files are still present and identical, then the shared archive identity checks. If the user has moved, edited or deleted any of them, retain the archive.
 - An installer inside an archive is unrelated to the archive's own candidate.
 
-### macOS (ZIP only)
+### macOS (archives only)
 The same detector and policy, with these differences (D37):
 - Names are compared in composed Unicode form. Unmarked names are read as UTF-8, else in the old code page of the region.
 - Not compared, because the Finder does not extract them as files or rewrites them at any time: `._*` files below a top-level `__MACOSX` folder, and `.DS_Store`. A `._*` file with a resource fork can hold real content, so such an archive is Unknown.
-- A symbolic link in an archive counts as a file whose content is its target text. The link on disk is compared the same way and never followed; a link extracted as a plain file, or the reverse, does not match.
+- RAR and 7Z use the same listing code as on Windows, so links there are not supported. `.DS_Store` is left out as well, but every `._*` file has to be there as a file.
+- A symbolic link in a ZIP counts as a file whose content is its target text. The link on disk is compared the same way and never followed; a link extracted as a plain file, or the reverse, does not match.
 - A new folder may be named after the archive with a number (`name 2`), as the Finder does if the name is taken. The only top file or folder of an archive may have such a number too; everything is then verified below that name.
 - The archive must not have come into its folder, or been written, after the extraction began. The system's change time cannot be used, because opening a file in the Finder sets it.
 - macOS has no locks that keep writers out. Size, times and identity are compared before and after reading instead, including the change time.

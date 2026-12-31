@@ -9,7 +9,7 @@ using AfterClean.Windows.Archives;
 
 namespace AfterClean.Mac.Archives;
 
-/// <summary>Reads names, sizes and checksums of ZIP files. Decompresses nothing.</summary>
+/// <summary>Reads names, sizes and checksums of ZIP, RAR and 7Z files. Extracts nothing.</summary>
 internal sealed class MacArchiveReader(MacScope scope) : IArchiveReader
 {
     private const int TypeMask = 0xF000;
@@ -35,10 +35,26 @@ internal sealed class MacArchiveReader(MacScope scope) : IArchiveReader
         try
         {
             using var stream = new FileStream(file.Handle, FileAccess.Read);
-            var status = File.Exists(Path.ChangeExtension(path, ".z01"))
-                ? ListingStatus.MultiVolume : HeaderLimits.CheckZip(stream);
-            listing = status == ListingStatus.Complete
-                ? ReadZip(stream, cancellationToken) : ArchiveListing.Failed(status);
+            listing = Path.GetExtension(path).ToLowerInvariant() switch
+            {
+                // Split ZIP files keep the directory in the last part, named .zip.
+                ".zip" when File.Exists(Path.ChangeExtension(path, ".z01")) =>
+                    ArchiveListing.Failed(ListingStatus.MultiVolume),
+                ".zip" => ReadChecked(HeaderLimits.CheckZip, ReadZip),
+                ".7z" => WithoutFolderViews(ReadChecked(HeaderLimits.CheckSevenZip, RarAndSevenZip.ReadSevenZip)),
+                ".rar" => WithoutFolderViews(RarAndSevenZip.ReadRar(stream, cancellationToken)),
+                _ => ArchiveListing.Failed(ListingStatus.Unreadable),
+            };
+
+            ArchiveListing ReadChecked(
+                Func<Stream, ListingStatus> check, Func<Stream, CancellationToken, ArchiveListing> read)
+            {
+                var status = check(stream);
+                stream.Position = 0;
+                return status == ListingStatus.Complete
+                    ? read(stream, cancellationToken) : ArchiveListing.Failed(status);
+            }
+
             if (!file.IsUnchanged())
             {
                 return null; // Being written, or its attributes were. Look again.
@@ -52,6 +68,15 @@ internal sealed class MacArchiveReader(MacScope scope) : IArchiveReader
 
         return new(file.Snapshot, listing);
     }
+
+    /// <summary>
+    /// Leaves out ".DS_Store", see <see cref="IsMacMetadata"/>. A "._name" file stays: if it was
+    /// not extracted as a file, its content cannot be compared, and the archive is kept.
+    /// </summary>
+    private static ArchiveListing WithoutFolderViews(ArchiveListing listing) => listing with
+    {
+        Files = [.. listing.Files.Where(f => f.Path[(f.Path.LastIndexOf('/') + 1)..] != ".DS_Store")],
+    };
 
     /// <summary>
     /// The Finder writes UTF-8 names without marking them. Names that are not valid UTF-8 come

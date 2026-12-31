@@ -151,3 +151,12 @@ Never replace an unexecuted test with a claimed pass. At interruption or cap, le
 - Changes: README, `docs/RELEASE_NOTES.md`, `.github/workflows/build.yml` (verifies both systems on every push, publishes a release for a tag).
 - Automatic checks on GitHub (Actions run 3, commit 011a231): `scripts/verify.ps1` on Windows and `scripts/verify-mac.sh` on macOS passed. Runs 1 and 2 failed on Windows: `tar.exe` of the server crashed (0xC0000005) while a test built its 7Z file, in 4 tests; the fixture now falls back to 7-Zip, no check was changed.
 - Status: **release candidate / manual pending** (M01-M08, X01-X06). Tag `v0.1.0` starts the release build.
+
+- Date / task / iteration: 2026-12-31 / X02 RAR and 7Z on macOS / 18
+- Release 0.1.0 was published from tag `v0.1.0`; both downloads were fetched and match their SHA-256.
+- Changes: D40, README (why the Mac app leaves disk images alone).
+- Checks: `scripts/publish-mac.sh` -> 172/172 (`20261231-195751-10751`). 7Z with the real Archive Utility: 4 extractions, 4 cards. The listing code gave the expected status for 111 public sample archives of SharpCompress. `scripts/verify.ps1` was NOT run since these changes. RAR was not tried with a real Mac app.
+- Known: Windows 0.1.0 can hang on one kind of damaged RAR (library loop); fixed here, not released.
+- Current output: `artifacts/publish/osx-arm64/20261231-195852-10750/AfterClean-0.1.0-arm64.dmg`, SHA-256 `e11906003960a7185439443dfd0e4a27adc47bb98f03132c3d9520c7c46a6f3b`.
+- The user approved commit, push and release as 0.2.0.
+- Next exact task: commit, push and version 0.2.0 if the user agrees; X07.

@@ -40,9 +40,9 @@ cat > "$app/Info.plist" <<PLIST
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>LSUIElement</key><true/>
 <key>NSHighResolutionCapable</key><true/>
-<key>NSDownloadsFolderUsageDescription</key><string>압축을 다 푼 ZIP 파일을 찾습니다. Finds ZIP files that were fully extracted.</string>
-<key>NSDesktopFolderUsageDescription</key><string>압축을 다 푼 ZIP 파일을 찾습니다. Finds ZIP files that were fully extracted.</string>
-<key>NSDocumentsFolderUsageDescription</key><string>압축을 다 푼 ZIP 파일을 찾습니다. Finds ZIP files that were fully extracted.</string>
+<key>NSDownloadsFolderUsageDescription</key><string>압축을 다 푼 압축 파일을 찾습니다. Finds archives that were fully extracted.</string>
+<key>NSDesktopFolderUsageDescription</key><string>압축을 다 푼 압축 파일을 찾습니다. Finds archives that were fully extracted.</string>
+<key>NSDocumentsFolderUsageDescription</key><string>압축을 다 푼 압축 파일을 찾습니다. Finds archives that were fully extracted.</string>
 </dict></plist>
 PLIST
 plutil -lint -s "$app/Info.plist"

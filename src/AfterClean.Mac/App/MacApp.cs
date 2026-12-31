@@ -193,8 +193,8 @@ internal sealed class MacApp
             [Texts.T("macOS 언어와 같게", "Same as macOS"), "한국어", "English"],
             edited?.Language ?? Math.Max(0, Array.IndexOf(Languages, _settings.Language)),
             Texts.T(
-                "ZIP 파일만 확인합니다. 원본과 압축을 푼 위치가 모두 감시할 폴더 안에 있어야 합니다. 버튼을 누르기 전에는 파일을 옮기지 않습니다.",
-                "Only ZIP files are checked. The archive and the folder it is extracted to must both be inside the watched folders. No file is moved before you press the button."),
+                "ZIP, RAR, 7Z 파일을 확인합니다. 원본과 압축을 푼 위치가 모두 감시할 폴더 안에 있어야 합니다. 버튼을 누르기 전에는 파일을 옮기지 않습니다.",
+                "ZIP, RAR and 7Z files are checked. The archive and the folder it is extracted to must both be inside the watched folders. No file is moved before you press the button."),
             _settings.SetupDone ? Texts.T("저장", "Save") : Texts.T("시작", "Start"),
             Texts.T("취소", "Cancel")));
     }

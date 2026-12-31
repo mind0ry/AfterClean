@@ -101,6 +101,38 @@ internal static class HeaderLimits
 
     public static ListingStatus CheckSevenZip(Stream stream)
     {
+        var (status, header) = ReadStoredHeader(stream);
+        return status != ListingStatus.Complete ? status
+            : header[0] switch
+            {
+                0x01 => ListingStatus.Complete,
+                0x17 => CheckCompressedHeader(new(header), out _),
+                _ => ListingStatus.Unreadable,
+            };
+    }
+
+    /// <summary>The header with the file list, unpacked. Only after <see cref="CheckSevenZip"/>.</summary>
+    public static byte[] ReadSevenZipHeader(Stream stream)
+    {
+        var (_, header) = ReadStoredHeader(stream);
+        if (header[0] == 0x01)
+        {
+            return header;
+        }
+
+        CheckCompressedHeader(new(header), out var packed);
+        stream.Position = 32 + (long)packed.Position;
+        var data = new byte[checked((int)packed.Size)];
+        stream.ReadExactly(data);
+        using var unpacked = new SharpCompress.Compressors.LZMA.LzmaStream(
+            packed.Properties, new MemoryStream(data), data.Length, (long)packed.UnpackedSize);
+        var result = new byte[(int)packed.UnpackedSize];
+        unpacked.ReadExactly(result);
+        return result;
+    }
+
+    private static (ListingStatus Status, byte[] Header) ReadStoredHeader(Stream stream)
+    {
         var start = new byte[32];
         stream.Position = 0;
         stream.ReadExactly(start);
@@ -111,38 +143,35 @@ internal static class HeaderLimits
             || offset > (ulong)stream.Length
             || size > (ulong)stream.Length)
         {
-            return ListingStatus.Unreadable;
+            return (ListingStatus.Unreadable, []);
         }
 
         if (size > MaxDirectoryBytes)
         {
-            return ListingStatus.TooLarge;
+            return (ListingStatus.TooLarge, []);
         }
 
         var header = new byte[(int)size];
         stream.Position = 32 + (long)offset;
         stream.ReadExactly(header);
-        return header[0] switch
-        {
-            0x01 => ListingStatus.Complete,
-            0x17 => CheckCompressedHeader(new(header)),
-            _ => ListingStatus.Unreadable,
-        };
+        return (ListingStatus.Complete, header);
     }
 
     /// <summary>Accepts the only form in common use: one LZMA stream.</summary>
-    private static ListingStatus CheckCompressedHeader(Reader r)
+    private static ListingStatus CheckCompressedHeader(
+        Reader r, out (ulong Position, ulong Size, byte[] Properties, ulong UnpackedSize) packed)
     {
+        packed = default;
         r.Expect(0x17);
         r.Expect(0x06); // pack info
-        r.Number();
+        var position = r.Number();
         if (r.Number() != 1)
         {
             return ListingStatus.Unreadable;
         }
 
         r.Expect(0x09);
-        r.Number();
+        var size = r.Number();
         if (r.Peek() == 0x0A)
         {
             r.Byte();
@@ -165,10 +194,12 @@ internal static class HeaderLimits
         r.Expect(0x01);
         r.Expect(0x01);
         r.Expect(5);
-        r.Byte();
+        var mode = r.Byte();
         var dictionary = r.UInt32();
         r.Expect(0x0C);
-        return r.Number() > MaxDirectoryBytes || dictionary > MaxDictionaryBytes
+        var unpackedSize = r.Number();
+        packed = (position, size, [mode, .. BitConverter.GetBytes(dictionary)], unpackedSize);
+        return unpackedSize > MaxDirectoryBytes || size > MaxDirectoryBytes || dictionary > MaxDictionaryBytes
             ? ListingStatus.TooLarge : ListingStatus.Complete;
     }
 
@@ -178,9 +209,23 @@ internal static class HeaderLimits
 
     private static uint U32(byte[] data, int at) => BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(at));
 
-    private sealed class Reader(byte[] data)
+    internal sealed class Reader(byte[] data)
     {
         private int _at;
+
+        public bool IsAtEnd => _at == data.Length;
+
+        public bool TryNumber(out ulong value)
+        {
+            var extra = 0;
+            while (extra < 8 && (data[_at] & (0x80 >> extra)) != 0)
+            {
+                extra++;
+            }
+
+            value = _at + extra < data.Length ? Number() : 0;
+            return _at > 0;
+        }
 
         public byte Peek() => data[_at];
 

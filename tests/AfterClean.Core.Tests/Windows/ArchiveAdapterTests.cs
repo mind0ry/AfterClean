@@ -85,6 +85,44 @@ public sealed class ArchiveAdapterTests : IDisposable
     }
 
     [Theory]
+    [InlineData(4)]
+    [InlineData(5)]
+    public async Task Z03_rar_cut_or_damaged_anywhere_never_lists_less(int version)
+    {
+        var path = _temp.PathOf("a.rar");
+        var whole = version == 4 ? ArchiveFixtures.CreateRar4() : ArchiveFixtures.CreateRar();
+        File.WriteAllBytes(path, whole);
+        var expected = await List(path);
+        Assert.Equal(ListingStatus.Complete, expected.Status);
+        Assert.Equal(ArchiveFixtures.Files.Length, expected.Files.Count);
+        for (var i = 0; i < whole.Length; i++)
+        {
+            File.WriteAllBytes(path, whole[..i]);
+            Assert.NotEqual(ListingStatus.Complete, (await List(path)).Status);
+
+            // Damage of the content itself is found when the extracted files are compared.
+            var damaged = (byte[])whole.Clone();
+            damaged[i] ^= 0xFF;
+            File.WriteAllBytes(path, damaged);
+            var listing = await List(path);
+            Assert.True(listing.Status != ListingStatus.Complete || listing.Files.SequenceEqual(expected.Files), $"byte {i}");
+        }
+    }
+
+    [Theory]
+    [InlineData("STM", false)]
+    [InlineData("CMT", true)]
+    public async Task Z03_rar_with_streams_is_refused(string service, bool accepted)
+    {
+        var path = _temp.PathOf("a.rar");
+        foreach (var rar in new[] { ArchiveFixtures.CreateRar4(service), ArchiveFixtures.CreateRar(service: service) })
+        {
+            File.WriteAllBytes(path, rar);
+            Assert.Equal(accepted, (await List(path)).Status == ListingStatus.Complete);
+        }
+    }
+
+    [Theory]
     [InlineData("zip")]
     [InlineData("rar")]
     [InlineData("7z")]

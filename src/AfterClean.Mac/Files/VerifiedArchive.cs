@@ -28,7 +28,7 @@ internal sealed class VerifiedArchive : IDisposable
         SafeFileHandle? handle = null;
         try
         {
-            if (!Path.GetExtension(path).Equals(".zip", StringComparison.OrdinalIgnoreCase))
+            if (Path.GetExtension(path).ToLowerInvariant() is not (".zip" or ".rar" or ".7z"))
             {
                 status = FileStatus.UnsupportedType;
                 return null;

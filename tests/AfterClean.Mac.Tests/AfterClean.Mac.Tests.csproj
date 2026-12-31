@@ -22,6 +22,7 @@
   <ItemGroup>
     <!-- Tests of the shared rules that do not depend on Windows paths. -->
     <Compile Include="..\AfterClean.Core.Tests\Fakes\Fakes.cs" Link="Core\Fakes.cs" />
+    <Compile Include="..\AfterClean.Core.Tests\Windows\ArchiveFixtures.cs" Link="Core\ArchiveFixtures.cs" />
     <Compile Include="..\AfterClean.Core.Tests\Approval\SuggestionCoordinatorTests.cs" Link="Core\SuggestionCoordinatorTests.cs" />
     <Compile Include="..\AfterClean.Core.Tests\Candidates\CandidateTests.cs" Link="Core\CandidateTests.cs" />
     <Compile Include="..\AfterClean.Core.Tests\Observation\ObservationQueueTests.cs" Link="Core\ObservationQueueTests.cs" />

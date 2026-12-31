@@ -44,7 +44,7 @@ public sealed class FileTests : IDisposable
         Assert.Equal(FileStatus.OutsideRoot, (await InspectAsync(_temp.Outside + "/b.zip")).Status);
         Assert.Equal(FileStatus.OutsideRoot, (await InspectAsync(_temp.Root + "/../outside/b.zip")).Status);
         Assert.Equal(FileStatus.UnsupportedType, (await InspectAsync(_temp.Root + "/folder.zip")).Status);
-        Assert.Equal(FileStatus.UnsupportedType, (await InspectAsync(_temp.Write("a.rar"))).Status);
+        Assert.Equal(FileStatus.UnsupportedType, (await InspectAsync(_temp.Write("a.dmg"))).Status);
         Assert.Equal(FileStatus.Missing, (await InspectAsync(_temp.Root + "/none.zip")).Status);
 
         TempFolder.Run("/bin/ln", real, _temp.Outside + "/hard");

@@ -147,3 +147,7 @@ First review: 0 critical, 0 high, 2 medium (O1 fixed; O2 repeated cards accepted
 
 ## 2026-12-31 - safety-reviewer - D38 and the earlier macOS fixes
 0 critical, 0 high, 2 medium, 1 low; earlier macOS fixes: no defect found. All three fixed with tests, not reviewed again: moved results asked twice (D39), rival archives were not tried under a numbered name, an unrelated file in a numbered folder blocked approval.
+
+## 2026-12-31 - safety-reviewer - RAR and 7Z on macOS (D40), two rounds
+Round 1: 0 critical, 0 high, 1 medium, 2 low, 1 open question (damage inside a RAR). Fixed by `RarBlocks` and by reading 7Z link types from the header.
+Round 2, of these fixes: 0 critical, 0 high, 1 medium, 2 low, all in `CheckSevenZipTypes` (decoy attributes in a crafted header, run time, Unix mark). Fixed with tests; these last changes were not reviewed again.
