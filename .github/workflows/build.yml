@@ -1,0 +1,91 @@
+# Checks every push. A tag such as v0.1.0 also builds both apps and publishes them as a release.
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Verify
+        if: github.ref_type != 'tag'
+        shell: pwsh
+        run: ./scripts/verify.ps1
+      - name: Build the setup wizard
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe")) {
+            choco install innosetup --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+          ./scripts/publish.ps1
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          New-Item -ItemType Directory release | Out-Null
+          Copy-Item artifacts/publish/win-x64/*/AfterClean-Setup.exe release/
+      - uses: actions/upload-artifact@v4
+        if: github.ref_type == 'tag'
+        with:
+          name: windows
+          path: release/
+          if-no-files-found: error
+
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Verify
+        if: github.ref_type != 'tag'
+        run: ./scripts/verify-mac.sh
+      - name: Build the disk image
+        if: github.ref_type == 'tag'
+        run: |
+          ./scripts/publish-mac.sh
+          mkdir release
+          cp artifacts/publish/osx-arm64/*/*.dmg release/AfterClean-mac.dmg
+      - uses: actions/upload-artifact@v4
+        if: github.ref_type == 'tag'
+        with:
+          name: macos
+          path: release/
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -nE 's/.*<Version>(.*)<\/Version>.*/\1/p' Directory.Build.props)
+          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "Tag and version differ: $version"; exit 1; }
+          cd files
+          sha256sum AfterClean-mac.dmg AfterClean-Setup.exe > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "AfterClean $version" --notes-file ../docs/RELEASE_NOTES.md \
+            AfterClean-mac.dmg AfterClean-Setup.exe SHA256SUMS.txt

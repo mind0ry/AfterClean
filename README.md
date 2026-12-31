@@ -2,97 +2,143 @@
 
 # AfterClean
 
-**설치가 끝난 설치 파일, 다 푼 압축 파일. 이제 버려도 되는지 AfterClean이 확인하고 물어봅니다.**
+**다 푼 압축 파일, 설치가 끝난 설치 파일.<br>이제 버려도 되는지 확인하고 물어봅니다.**
 
-![Windows 11](https://img.shields.io/badge/Windows_11-x64-0078D4)
-![.NET 10](https://img.shields.io/badge/.NET-10_LTS-512BD4)
-![언어](https://img.shields.io/badge/언어-한국어_·_English-2E7D32)
-![상태](https://img.shields.io/badge/상태-시험판-F9A825)
+[![Mac용 다운로드](https://img.shields.io/badge/Mac용_다운로드-DMG-000000?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/mind0ry/AfterClean/releases/latest/download/AfterClean-mac.dmg)
+[![Windows용 다운로드](https://img.shields.io/badge/Windows용_다운로드-EXE-0078D4?style=for-the-badge)](https://github.com/mind0ry/AfterClean/releases/latest/download/AfterClean-Setup.exe)
 
-[설치](#설치) · [동작 방식](#동작-방식) · [지원 범위](#지원-범위) · [사용 설명서](docs/USER_GUIDE.md) · [English guide](docs/USER_GUIDE.en.md)
+macOS 14 이상 (Apple silicon) · Windows 11 (x64) · 한국어 / English · 무료
 
 <br>
 
-<img src="docs/images/card-install.png" alt="설치된 것으로 보입니다. 원본을 정리할까요? 유지 또는 휴지통으로 이동" width="368">
+<img src="docs/images/card-mac.png" alt="Mac 카드: 압축 해제가 완료되었습니다. 유지 또는 휴지통으로 이동" width="410">
 
 </div>
 
 <br>
 
-macOS는 패키지 설치가 끝나면 설치 파일을 휴지통으로 옮길지 물어봅니다. AfterClean은 그 편리함을 Windows로 가져오고, 압축 파일까지 챙깁니다.
+다운로드 폴더에 쌓인 `.zip`과 `setup.exe`를 보며 "이거 지워도 되나?" 고민한 적이 있나요?
 
-다운로드 폴더에 쌓이는 `setup.exe`와 `.zip`을 하나씩 열어 보며 "이거 지워도 되나?" 고민할 필요가 없습니다. 평소처럼 설치하고 압축을 풀면, 알림 영역에 있던 AfterClean이 결과를 확인한 뒤 한 번 물어봅니다.
+AfterClean은 평소에는 조용히 있다가, 압축을 다 풀거나 설치를 마치면 결과를 확인하고 한 번 물어봅니다. 버튼 하나로 원본을 휴지통에 보낼 수 있습니다.
 
-## 특징
+## 이런 점이 좋습니다
 
-- **확인한 다음에 묻습니다.** 파일 이름이나 시간만 보고 짐작하지 않습니다. 압축은 모든 파일의 크기와 CRC-32를 원본과 비교합니다.
-- **누르기 전에는 아무것도 옮기지 않습니다.** 누른 뒤에도 같은 파일인지 다시 확인하고 휴지통으로만 보냅니다. 영구 삭제 기능은 없습니다.
-- **애매하면 그대로 둡니다.** 실패, 취소, 일부만 풀린 압축은 묻지 않습니다. 판단한 이유는 `최근 결과`에 남습니다.
-- **PC 안에서만 동작합니다.** 네트워크로 보내는 정보가 없고, 관리자 권한도 필요 없습니다.
+- **확인한 다음에 묻습니다.** 압축은 모든 파일이 빠짐없이, 원본과 똑같이 풀렸는지 비교합니다.
+- **누르기 전에는 아무것도 옮기지 않습니다.** 휴지통으로만 보내고, 영구 삭제 기능은 없습니다.
+- **애매하면 그대로 둡니다.** 일부만 풀렸거나 실패한 압축은 묻지 않습니다.
+- **밖으로 아무것도 보내지 않습니다.** 네트워크를 쓰지 않고 관리자 권한도 필요 없습니다.
+- **가볍습니다.** Mac에서 쟀을 때 평소 메모리 약 41MB, CPU 약 0.4%였습니다.
 
-## 동작 방식
+## 사용 방법
 
-1. 평소처럼 설치하거나 압축을 풉니다. AfterClean이 대신 설치하거나 풀지 않습니다.
-2. AfterClean이 결과를 확인합니다. 보통 몇 초면 끝나고, 큰 파일은 더 걸립니다.
-3. 카드가 뜨면 `유지` 또는 `휴지통으로 이동`을 고릅니다.
+1. 평소처럼 압축을 풀거나 설치합니다. 어떤 프로그램으로 풀어도 됩니다.
+2. 몇 초 뒤 화면 구석에 카드가 뜹니다.
+3. `유지` 또는 `휴지통으로 이동`을 고릅니다.
 
-<div align="center">
-<img src="docs/images/card-archive.png" alt="압축 해제가 완료되었습니다. 원본 파일, 용량, 위치와 압축 해제 경로" width="430">
-</div>
+`유지`한 파일도 다시 풀면 다시 묻습니다. 묻지 않은 이유는 메뉴의 `최근 결과`에서 볼 수 있습니다.
 
-## 지원 범위
+## 지원하는 파일
 
-| 종류 | 묻는 조건 |
-|---|---|
-| **ZIP · RAR · 7Z** | 모든 파일이 풀렸고 내용이 압축 파일과 일치함 |
-| **MSI** | Windows의 설치 성공 기록과 설치된 제품이 모두 확인됨 |
-| **EXE** | 실행하는 동안 `설치된 앱`에 맞는 프로그램이 새로 생기거나 버전이 바뀜 |
+| | Mac | Windows | 묻는 조건 |
+|---|:---:|:---:|---|
+| **ZIP** | ✅ | ✅ | 모든 파일이 풀렸고 내용이 원본과 일치함 |
+| **RAR · 7Z** | – | ✅ | 위와 같음 |
+| **MSI** | – | ✅ | Windows의 설치 성공 기록과 설치된 제품을 확인함 |
+| **EXE** | – | ✅ | `설치된 앱`에 맞는 프로그램이 새로 생기거나 버전이 바뀜 |
 
-EXE는 설치 성공을 확실히 증명할 방법이 없어서 카드에도 "설치된 **것으로 보입니다**"라고 표시합니다. 포터블 프로그램, 같은 버전 재설치, Microsoft Store 방식의 설치 파일은 묻지 않습니다.
-
-다운로드, 바탕 화면, 문서 폴더를 기본으로 감시하고 다른 폴더를 더할 수 있습니다. PC에 내장된 NTFS 드라이브만 지원합니다. 자세한 조건과 한계는 [사용 설명서](docs/USER_GUIDE.md#지원-범위)에 있습니다.
+다운로드, 데스크탑(바탕 화면), 문서 폴더를 기본으로 확인하고 설정에서 바꿀 수 있습니다. 압축 파일과 푼 위치가 모두 이 폴더들 안에 있어야 합니다.
 
 ## 설치
 
-> [!IMPORTANT]
-> 아직 시험판입니다. 자동 테스트는 통과했지만 [실제 Windows 확인 항목](docs/MANUAL_TEST.md)은 끝나지 않았습니다. 중요한 파일로 먼저 시험하지 마세요.
+### Mac
 
-첫 배포판은 [Releases](https://github.com/mind0ry/AfterClean/releases)에 올릴 예정입니다. 그전에는 [직접 빌드](#직접-빌드)할 수 있습니다.
-
-1. `AfterClean-Setup.exe`를 실행하고 언어를 고릅니다. 관리자 권한은 필요 없습니다.
-2. 첫 화면에서 감시할 폴더를 확인하고 `시작`을 누릅니다.
-3. 알림 영역에 아이콘이 나타나면 준비가 끝난 것입니다.
-
-아직 코드 서명이 없어 SmartScreen 경고가 뜰 수 있습니다. 출처와 SHA-256을 확인한 파일만 실행하세요. 제거는 Windows `설정 > 앱 > 설치된 앱`에서 합니다.
+1. [**AfterClean-mac.dmg**](https://github.com/mind0ry/AfterClean/releases/latest/download/AfterClean-mac.dmg)를 받아 엽니다.
+2. `AfterClean`을 `Applications`로 끌어다 놓고, 응용 프로그램 폴더에서 엽니다.
+3. 설정에서 `시작`을 누르고, macOS가 폴더 접근을 물으면 허용합니다.
+4. 메뉴 막대에 상자 모양 아이콘이 나타나면 준비 완료입니다.
 
 <details>
-<summary><b>설정 화면 보기</b></summary>
+<summary><b>"열 수 없습니다"라는 경고가 나오면</b></summary>
 <br>
-<img src="docs/images/settings.png" alt="감시할 폴더, 알림 종류, 자동 시작, 언어 설정" width="478">
+
+아직 Apple 공증을 받지 않아 나오는 경고입니다. 이 페이지에서 받은 파일이 맞다면, 경고를 닫고 `시스템 설정 > 개인정보 보호 및 보안`을 열어 아래쪽의 `그래도 열기`를 누르세요. 처음 한 번만 하면 됩니다.
 </details>
 
-## 개인정보
+### Windows
 
-EXE 설치를 알아보려고 실행 중인 프로세스 목록을 1초마다 보지만, 감시할 폴더의 EXE와 관계없는 프로세스는 기록하지 않습니다. 설정과 최근 결과 100개, 로그는 `%LOCALAPPDATA%\AfterClean`에만 저장합니다. 결과와 로그에는 전체 경로 대신 파일 이름만 남깁니다.
+1. [**AfterClean-Setup.exe**](https://github.com/mind0ry/AfterClean/releases/latest/download/AfterClean-Setup.exe)를 받아 실행하고 언어를 고릅니다.
+2. 첫 화면에서 확인할 폴더를 고르고 `시작`을 누릅니다.
+3. 알림 영역에 아이콘이 나타나면 준비 완료입니다.
 
-## 직접 빌드
+아직 코드 서명이 없어 SmartScreen 경고가 뜰 수 있습니다.
 
-.NET 10 SDK가 필요하고, 설치 마법사까지 만들려면 [Inno Setup 6](https://jrsoftware.org/isinfo.php)도 필요합니다.
+> [!NOTE]
+> 초기 버전입니다. 처음에는 중요하지 않은 파일로 써 보세요. 받은 파일이 맞는지는 [Releases](https://github.com/mind0ry/AfterClean/releases/latest)의 `SHA256SUMS.txt`로 확인할 수 있습니다.
+
+## 화면
+
+<div align="center">
+<img src="docs/images/card-archive.png" alt="Windows 카드: 압축 해제가 완료되었습니다" width="410">
+<img src="docs/images/card-install.png" alt="Windows 카드: 설치된 것으로 보입니다. 원본을 정리할까요?" width="368">
+</div>
+
+## 자주 묻는 질문
+
+<details>
+<summary><b>카드가 뜨지 않아요</b></summary>
+<br>
+
+메뉴의 `최근 결과`에서 이유를 확인해 보세요. 확인하는 폴더 밖에 풀었거나, 암호가 걸린 압축이거나, 똑같은 압축 파일이 두 개 있거나, 푼 파일을 바로 옮긴 경우에는 묻지 않습니다. Windows의 포터블 프로그램과 같은 버전 재설치도 묻지 않습니다.
+</details>
+
+<details>
+<summary><b>실수로 옮겼어요</b></summary>
+<br>
+
+휴지통에서 `되돌려 놓기`(Mac) 또는 `복원`(Windows)을 누르면 됩니다.
+</details>
+
+<details>
+<summary><b>어떤 정보를 저장하나요?</b></summary>
+<br>
+
+설정, 최근 결과 100개, 로그를 내 컴퓨터에만 저장합니다. 결과와 로그에는 전체 경로 대신 파일 이름만 남깁니다. Windows에서는 EXE 설치를 알아보려고 실행 중인 프로세스 목록을 1초마다 보지만, 확인하는 폴더의 EXE와 관계없는 것은 기록하지 않습니다.
+
+위치는 Mac `~/Library/Application Support/AfterClean`, Windows `%LOCALAPPDATA%\AfterClean`입니다.
+</details>
+
+<details>
+<summary><b>어떻게 삭제하나요?</b></summary>
+<br>
+
+설정에서 자동 시작을 켰다면 먼저 끄고 앱을 종료하세요. Mac은 응용 프로그램 폴더의 앱을 휴지통으로 옮기고, Windows는 `설정 > 앱 > 설치된 앱`에서 제거합니다.
+</details>
+
+더 자세한 내용: [Mac 설명서](docs/USER_GUIDE.mac.md) · [Windows 설명서](docs/USER_GUIDE.md) · [Windows guide in English](docs/USER_GUIDE.en.md)
+
+문제를 찾았거나 바라는 점이 있으면 [Issues](https://github.com/mind0ry/AfterClean/issues)에 남겨 주세요.
+
+---
+
+<details>
+<summary><b>개발자를 위한 정보</b></summary>
+<br>
+
+C#(.NET 10)으로 만들었고 화면은 Windows에서 WinForms, Mac에서 AppKit(Swift)을 씁니다. 판단과 안전 규칙은 두 앱이 함께 씁니다.
 
 ```powershell
-git clone https://github.com/mind0ry/AfterClean.git
-cd AfterClean
-powershell -NoProfile -File .\scripts\verify.ps1    # 빌드와 테스트
-powershell -NoProfile -File .\scripts\publish.ps1   # exe와 설치 마법사 만들기
+# Windows: .NET 10 SDK, Inno Setup 6
+powershell -NoProfile -File .\scripts\publish.ps1
 ```
 
-결과물은 `artifacts/publish/win-x64`에 생깁니다.
+```bash
+# Mac: .NET 10 SDK, Xcode 명령줄 도구
+scripts/publish-mac.sh
+```
 
-| 문서 | 내용 |
-|---|---|
-| [ARCHITECTURE](docs/ARCHITECTURE.md) | 구조와 모듈 |
-| [DETECTION](docs/DETECTION.md) | 설치와 압축 해제를 판단하는 기준 |
-| [SAFETY](docs/SAFETY.md) | 파일을 지키기 위한 규칙 |
-| [DEVELOPMENT](docs/DEVELOPMENT.md) | 개발 절차 |
+두 스크립트는 테스트를 먼저 돌리고 결과물을 `artifacts/publish`에 만듭니다. `v0.1.0` 같은 태그를 올리면 GitHub Actions가 빌드해 Releases에 올립니다.
 
-C#과 WinForms로 만들었고, [Claude Code](https://claude.com/claude-code)와 함께 개발했습니다. 사용한 오픈 소스는 [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.txt)에 있습니다.
+[구조](docs/ARCHITECTURE.md) · [판단 기준](docs/DETECTION.md) · [안전 규칙](docs/SAFETY.md) · [개발 절차](docs/DEVELOPMENT.md) · [사용한 오픈 소스](THIRD_PARTY_NOTICES.txt)
+
+[Claude Code](https://claude.com/claude-code)와 함께 개발했습니다.
+</details>
