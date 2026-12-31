@@ -149,3 +149,5 @@ Never replace an unexecuted test with a claimed pass. At interruption or cap, le
 - Date / task / iteration: 2026-12-31 / release 0.1.0 / 17
 - The user installed the Mac disk image of 18:17 and reported that it works well (no list of the single checks X01-X06, so they stay open), then asked for commit, push, a README for users and downloads.
 - Changes: README, `docs/RELEASE_NOTES.md`, `.github/workflows/build.yml` (verifies both systems on every push, publishes a release for a tag).
+- Automatic checks on GitHub (Actions run 3, commit 011a231): `scripts/verify.ps1` on Windows and `scripts/verify-mac.sh` on macOS passed. Runs 1 and 2 failed on Windows: `tar.exe` of the server crashed (0xC0000005) while a test built its 7Z file, in 4 tests; the fixture now falls back to 7-Zip, no check was changed.
+- Status: **release candidate / manual pending** (M01-M08, X01-X06). Tag `v0.1.0` starts the release build.
