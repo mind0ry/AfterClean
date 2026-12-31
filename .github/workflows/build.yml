@@ -15,8 +15,8 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
       - name: Verify
@@ -41,13 +41,26 @@ jobs:
           name: windows
           path: release/
           if-no-files-found: error
+      - name: Show failed tests
+        if: failure()
+        shell: pwsh
+        run: |
+          $lines = Get-ChildItem artifacts/verification -Recurse -Include *.trx, summary.json | ForEach-Object {
+            if ($_.Extension -eq '.json') { Get-Content $_ -Raw; return }
+            ([xml](Get-Content $_ -Raw)).SelectNodes("//*[local-name()='UnitTestResult'][@outcome='Failed']") | ForEach-Object {
+              $_.testName + ': ' + $_.Output.ErrorInfo.Message + ' ' + (($_.Output.ErrorInfo.StackTrace -split "`n") | Select-Object -First 3)
+            }
+          }
+          for ($i = 0; $i -lt [Math]::Min($lines.Count, 54); $i += 6) {
+            '::error::' + (($lines[$i..($i + 5)] -join "`n") -replace '%', '%25' -replace "`r", '' -replace "`n", '%0A')
+          }
 
   macos:
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
       - name: Verify
@@ -73,7 +86,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
         with:
           path: files
